@@ -436,13 +436,13 @@
 
             // Convert to OKLab
             const hRad = H * Math.PI / 180;
-            const a = C * Math.cos(hRad);
-            const b = C * Math.sin(hRad);
+            const labA = C * Math.cos(hRad);
+            const labB = C * Math.sin(hRad);
 
             // OKLab to Linear RGB
-            const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
-            const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
-            const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+            const l_ = L + 0.3963377774 * labA + 0.2158037573 * labB;
+            const m_ = L - 0.1055613458 * labA - 0.0638541728 * labB;
+            const s_ = L - 0.0894841775 * labA - 1.2914855480 * labB;
 
             const l = l_ * l_ * l_;
             const m = m_ * m_ * m_;
