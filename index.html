@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎨 Brand Color Harmonizer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 40px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .control-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+        }
+
+        input[type="color"] {
+            width: 100%;
+            height: 50px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            background: white;
+        }
+
+        button {
+            padding: 12px 32px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        #palette {
+            margin-top: 30px;
+        }
+
+        .palette-grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .hue-row {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+        }
+
+        .hue-label {
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .color-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+        }
+
+        .color-swatch {
+            aspect-ratio: 1;
+            border-radius: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+            text-align: center;
+            transition: transform 0.2s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+
+        .color-swatch.anchor {
+            border: 4px solid #000;
+            box-shadow: 0 0 0 2px #fff, 0 0 0 6px #000;
+        }
+
+        .hex-value {
+            font-weight: 700;
+            font-size: 0.95em;
+            margin-bottom: 4px;
+        }
+
+        .apca-value {
+            font-size: 0.85em;
+            opacity: 0.9;
+        }
+
+        .copied-toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #10b981;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .copied-toast.show {
+            opacity: 1;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 Brand Color Harmonizer</h1>
+        <p class="subtitle">Generate accessible, perceptually uniform color palettes based on APCA contrast tiers</p>
+
+        <div class="controls">
+            <div class="control-group">
+                <label for="brandColor">Choose Your Brand Color</label>
+                <input type="color" id="brandColor" value="#3668FE">
+            </div>
+
+            <div class="control-group">
+                <label for="harmonyMode">Harmony Mode</label>
+                <select id="harmonyMode">
+                    <option value="triadic">Triadic</option>
+                    <option value="complementary">Complementary</option>
+                    <option value="analogous">Analogous</option>
+                    <option value="split-complementary">Split-Complementary</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <button onclick="generatePalette()">Generate Palette</button>
+            </div>
+        </div>
+
+        <div id="palette"></div>
+    </div>
+
+    <div id="copiedToast" class="copied-toast">Copied to clipboard!</div>
+
+    <script>
+        // Color conversion utilities
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16) / 255,
+                g: parseInt(result[2], 16) / 255,
+                b: parseInt(result[3], 16) / 255
+            } : null;
+        }
+
+        function rgbToHex(r, g, b) {
+            const toHex = (n) => {
+                const clamped = Math.max(0, Math.min(255, Math.round(n * 255)));
+                return clamped.toString(16).padStart(2, '0');
+            };
+            return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
+        }
+
+        // APCA contrast calculation
+        function srgbToY(rgb) {
+            return 0.2126729 * Math.pow(rgb.r, 2.4) +
+                   0.7151522 * Math.pow(rgb.g, 2.4) +
+                   0.0721750 * Math.pow(rgb.b, 2.4);
+        }
+
+        function calculateAPCA(fg, bg) {
+            const yTxt = srgbToY(fg);
+            const yBg = srgbToY(bg);
+
+            if (yBg > yTxt) {
+                const c = Math.pow(yBg, 0.56) - Math.pow(yTxt, 0.57) * 1.14;
+                return c > 0.1 ? (c - 0.027) * 100 : 0;
+            } else {
+                const c = Math.pow(yBg, 0.65) - Math.pow(yTxt, 0.62) * 1.14;
+                return Math.abs(c) > 0.1 ? (c + 0.027) * 100 : 0;
+            }
+        }
+
+        // LAB color space conversions
+        function rgbToLab(rgb) {
+            // RGB to XYZ
+            let r = rgb.r, g = rgb.g, b = rgb.b;
+
+            r = r > 0.04045 ? Math.pow((r + 0.055) / 1.055, 2.4) : r / 12.92;
+            g = g > 0.04045 ? Math.pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
+            b = b > 0.04045 ? Math.pow((b + 0.055) / 1.055, 2.4) : b / 12.92;
+
+            let x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047;
+            let y = (r * 0.2126729 + g * 0.7151522 + b * 0.0721750) / 1.00000;
+            let z = (r * 0.0193339 + g * 0.1191920 + b * 0.9503041) / 1.08883;
+
+            // XYZ to LAB
+            x = x > 0.008856 ? Math.pow(x, 1/3) : (7.787 * x + 16/116);
+            y = y > 0.008856 ? Math.pow(y, 1/3) : (7.787 * y + 16/116);
+            z = z > 0.008856 ? Math.pow(z, 1/3) : (7.787 * z + 16/116);
+
+            return {
+                L: (116 * y) - 16,
+                a: 500 * (x - y),
+                b: 200 * (y - z)
+            };
+        }
+
+        function labToRgb(lab) {
+            // LAB to XYZ
+            let y = (lab.L + 16) / 116;
+            let x = lab.a / 500 + y;
+            let z = y - lab.b / 200;
+
+            x = Math.pow(x, 3) > 0.008856 ? Math.pow(x, 3) : (x - 16/116) / 7.787;
+            y = Math.pow(y, 3) > 0.008856 ? Math.pow(y, 3) : (y - 16/116) / 7.787;
+            z = Math.pow(z, 3) > 0.008856 ? Math.pow(z, 3) : (z - 16/116) / 7.787;
+
+            x *= 0.95047;
+            z *= 1.08883;
+
+            // XYZ to RGB
+            let r = x *  3.2404542 + y * -1.5371385 + z * -0.4985314;
+            let g = x * -0.9692660 + y *  1.8760108 + z *  0.0415560;
+            let b = x *  0.0556434 + y * -0.2040259 + z *  1.0572252;
+
+            r = r > 0.0031308 ? 1.055 * Math.pow(r, 1/2.4) - 0.055 : 12.92 * r;
+            g = g > 0.0031308 ? 1.055 * Math.pow(g, 1/2.4) - 0.055 : 12.92 * g;
+            b = b > 0.0031308 ? 1.055 * Math.pow(b, 1/2.4) - 0.055 : 12.92 * b;
+
+            return { r, g, b };
+        }
+
+        function findRgbForTarget(targetApca, hueDeg, chroma, bgRgb) {
+            let low = 0, high = 100;
+            const hRad = hueDeg * Math.PI / 180;
+            let bestRgb = { r: 0, g: 0, b: 0 };
+
+            for (let i = 0; i < 15; i++) {
+                const L = (low + high) / 2;
+                const a = chroma * Math.cos(hRad);
+                const b = chroma * Math.sin(hRad);
+
+                const rgb = labToRgb({ L, a, b });
+                const clampedRgb = {
+                    r: Math.max(0, Math.min(1, rgb.r)),
+                    g: Math.max(0, Math.min(1, rgb.g)),
+                    b: Math.max(0, Math.min(1, rgb.b))
+                };
+
+                const curApca = Math.abs(calculateAPCA(clampedRgb, bgRgb));
+
+                if (curApca < targetApca) {
+                    high = L;
+                } else {
+                    low = L;
+                }
+                bestRgb = clampedRgb;
+            }
+
+            return bestRgb;
+        }
+
+        function generatePalette() {
+            const brandColor = document.getElementById('brandColor').value;
+            const harmonyMode = document.getElementById('harmonyMode').value;
+            const bgColor = '#FFFFFF';
+
+            const brandRgb = hexToRgb(brandColor);
+            const bgRgb = hexToRgb(bgColor);
+
+            const brandLab = rgbToLab(brandRgb);
+            const H = (Math.atan2(brandLab.b, brandLab.a) * 180 / Math.PI + 360) % 360;
+            const C = Math.sqrt(brandLab.a * brandLab.a + brandLab.b * brandLab.b);
+            const brandApca = Math.abs(calculateAPCA(brandRgb, bgRgb));
+
+            const targets = [15, 30, 45, 60, 75, 90];
+            let hues = [H];
+
+            switch(harmonyMode) {
+                case 'triadic':
+                    hues.push((H + 120) % 360, (H + 240) % 360);
+                    break;
+                case 'complementary':
+                    hues.push((H + 180) % 360);
+                    break;
+                case 'analogous':
+                    hues.push((H - 30 + 360) % 360, (H + 30) % 360);
+                    break;
+                case 'split-complementary':
+                    hues.push((H + 150) % 360, (H + 210) % 360);
+                    break;
+            }
+
+            const palette = hues.map(hue => {
+                const colors = targets.map(target => {
+                    const isAnchor = Math.abs(hue - H) < 1 && Math.abs(target - brandApca) < 8;
+
+                    if (isAnchor) {
+                        return {
+                            hex: brandColor.toUpperCase(),
+                            apca: Math.round(brandApca),
+                            anchor: true
+                        };
+                    } else {
+                        const rgb = findRgbForTarget(target, hue, C, bgRgb);
+                        return {
+                            hex: rgbToHex(rgb.r, rgb.g, rgb.b).toUpperCase(),
+                            apca: Math.round(target),
+                            anchor: false
+                        };
+                    }
+                });
+
+                return { hue: Math.round(hue), colors };
+            });
+
+            renderPalette(palette, harmonyMode);
+        }
+
+        function renderPalette(palette, mode) {
+            const paletteDiv = document.getElementById('palette');
+
+            let html = '<div class="palette-grid">';
+
+            palette.forEach(row => {
+                html += `
+                    <div class="hue-row">
+                        <div class="hue-label">Hue ${row.hue}°</div>
+                        <div class="color-row">
+                `;
+
+                row.colors.forEach(color => {
+                    const textColor = color.apca > 50 ? '#FFFFFF' : '#000000';
+                    const anchorClass = color.anchor ? 'anchor' : '';
+
+                    html += `
+                        <div class="color-swatch ${anchorClass}"
+                             style="background-color: ${color.hex}; color: ${textColor}"
+                             onclick="copyToClipboard('${color.hex}')">
+                            <div class="hex-value">${color.hex}</div>
+                            <div class="apca-value">Lc ${color.apca}</div>
+                        </div>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            paletteDiv.innerHTML = html;
+        }
+
+        function copyToClipboard(text) {
+            navigator.clipboard.writeText(text).then(() => {
+                const toast = document.getElementById('copiedToast');
+                toast.textContent = `Copied ${text} to clipboard!`;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 2000);
+            });
+        }
+
+        // Generate initial palette on load
+        window.addEventListener('load', () => {
+            generatePalette();
+        });
+    </script>
+</body>
+</html>
