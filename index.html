@@ -543,6 +543,7 @@
         function generateTonalSpine(oklch, steps = 11) {
             const whitePoint = { L: 0.99, C: 0.0, H: oklch.H };
             const blackPoint = { L: 0.1, C: 0.02, H: oklch.H };
+            const whiteBg = hexToRgb('#FFFFFF');
 
             const scale = [];
             const midpointIndex = Math.floor(steps / 2);
@@ -555,8 +556,9 @@
                 const step = { L, C, H: oklch.H };
                 const rgb = oklchToRgb(step);
                 const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
-                const label = 50 + i * (50);
-                scale.push({ label, hex, oklch: step });
+                const apca = Math.round(Math.abs(calculateAPCA(rgb, whiteBg)));
+                const label = `Lc ${apca}`;
+                scale.push({ label, hex, oklch: step, apca });
             }
 
             // Generate brand to black
@@ -567,8 +569,9 @@
                 const step = { L, C, H: oklch.H };
                 const rgb = oklchToRgb(step);
                 const hex = rgbToHex(rgb.r, rgb.g, rgb.b);
-                const label = 50 + (midpointIndex + i) * 50;
-                scale.push({ label, hex, oklch: step });
+                const apca = Math.round(Math.abs(calculateAPCA(rgb, whiteBg)));
+                const label = `Lc ${apca}`;
+                scale.push({ label, hex, oklch: step, apca });
             }
 
             return scale;
@@ -592,30 +595,44 @@
         // ===== PHASE 4: SEMANTIC MAPPING =====
 
         function createSemanticMapping(chromaticScale, neutralScale) {
-            // Find appropriate steps based on APCA targets
-            const white = hexToRgb('#FFFFFF');
-            const black = hexToRgb('#000000');
+            // Helper to find closest APCA match
+            const findClosestApca = (scale, targetApca) => {
+                let closest = scale[0];
+                let minDiff = Math.abs(scale[0].apca - targetApca);
+                for (const step of scale) {
+                    const diff = Math.abs(step.apca - targetApca);
+                    if (diff < minDiff) {
+                        minDiff = diff;
+                        closest = step;
+                    }
+                }
+                return closest;
+            };
+
+            // Find lightest and darkest
+            const lightest = neutralScale[0];
+            const darkest = neutralScale[neutralScale.length - 1];
 
             return {
                 light: {
-                    surfaceBase: neutralScale[0].hex, // Neutral-50
+                    surfaceBase: lightest.hex, // Lightest neutral
                     surfaceRaised: '#FFFFFF', // Pure white for cards
-                    borderSubtle: neutralScale[2].hex, // Neutral-200
-                    borderFocus: chromaticScale[5].hex, // Brand-500
-                    textBody: neutralScale[10].hex, // Neutral-950
-                    textMuted: neutralScale[7].hex, // Neutral-600
-                    actionPrimaryBg: chromaticScale[6].hex, // Brand Twin
+                    borderSubtle: findClosestApca(neutralScale, 15).hex, // Lc 15 minimum
+                    borderFocus: findClosestApca(chromaticScale, 60).hex, // Lc 60 brand
+                    textBody: darkest.hex, // Darkest neutral
+                    textMuted: findClosestApca(neutralScale, 60).hex, // Lc 60 minimum
+                    actionPrimaryBg: findClosestApca(chromaticScale, 60).hex, // Lc 60 brand
                     actionPrimaryText: '#FFFFFF'
                 },
                 dark: {
-                    surfaceBase: neutralScale[10].hex, // Neutral-950
-                    surfaceRaised: neutralScale[9].hex, // Neutral-900
-                    borderSubtle: neutralScale[8].hex, // Neutral-800
-                    borderFocus: chromaticScale[4].hex, // Brand-400 (lighter)
-                    textBody: neutralScale[0].hex, // Neutral-50
-                    textMuted: neutralScale[3].hex, // Neutral-400
-                    actionPrimaryBg: chromaticScale[4].hex, // Lighter for dark mode
-                    actionPrimaryText: neutralScale[10].hex
+                    surfaceBase: darkest.hex, // Darkest neutral
+                    surfaceRaised: findClosestApca(neutralScale, 90).hex, // Slightly lighter
+                    borderSubtle: findClosestApca(neutralScale, 75).hex, // Subtle border
+                    borderFocus: findClosestApca(chromaticScale, 45).hex, // Lighter brand for dark
+                    textBody: lightest.hex, // Lightest neutral
+                    textMuted: findClosestApca(neutralScale, 45).hex, // Muted text
+                    actionPrimaryBg: findClosestApca(chromaticScale, 45).hex, // Lighter for dark mode
+                    actionPrimaryText: darkest.hex
                 }
             };
         }
@@ -820,6 +837,7 @@
                     <p class="info-text">
                         Generated ${chromatic.length} steps using OKLCH interpolation from white point (L=0.99, C=0.0)
                         through brand twin to black point (L=0.1, C=0.02). Hue locked at ${phase1.functionalTwin.H.toFixed(1)}°.
+                        Each step is labeled with its actual APCA contrast value (Lc) against white background.
                     </p>
 
                     <div class="scale-grid">
@@ -846,6 +864,7 @@
                     <p class="info-text">
                         Copied the tonal spine and reduced chroma to 0.02, creating a harmonious gray scale
                         that shares the same hue as your brand color. This prevents the "dead gray" look.
+                        Each step labeled with its APCA contrast value (Lc) for easy reference.
                     </p>
 
                     <div class="scale-grid">
@@ -870,7 +889,8 @@
                     </div>
 
                     <p class="info-text">
-                        Colors mapped to UI "jobs" based on APCA targets. Click any element to copy its color value.
+                        Colors automatically mapped to UI "jobs" based on APCA contrast targets (Lc values).
+                        Borders use Lc 15+, body text uses Lc 90+, muted text uses Lc 60+. Click any element to copy its color value.
                     </p>
 
                     <div class="semantic-demo">
@@ -888,10 +908,10 @@
 
                             <div class="demo-card">
                                 <div class="demo-text-body">
-                                    This is body text (Neutral-950) achieving Lc 90 contrast for excellent readability.
+                                    This is body text using the darkest neutral, achieving Lc 90+ contrast for excellent readability.
                                 </div>
                                 <div class="demo-text-muted">
-                                    This is muted text (Neutral-600) for secondary information, meeting Lc 60 minimum.
+                                    This is muted text using Lc 60 neutral for secondary information, meeting minimum contrast.
                                 </div>
                             </div>
 
@@ -926,10 +946,10 @@
 
                             <div class="demo-card">
                                 <div class="demo-text-body">
-                                    This is body text (Neutral-50) with reduced chroma to prevent halation effect.
+                                    This is body text using the lightest neutral with reduced chroma to prevent halation effect.
                                 </div>
                                 <div class="demo-text-muted">
-                                    This is muted text (Neutral-400) optimized for dark backgrounds.
+                                    This is muted text using Lc 45 neutral, optimized for dark backgrounds.
                                 </div>
                             </div>
 
@@ -993,7 +1013,8 @@
 
                     <p class="info-text" style="margin-top: 20px;">
                         <strong>Next Steps:</strong> Export these values to your design tokens (CSS variables, Tailwind config, Figma styles, etc.).
-                        Use semantic names (--color-text-body, --color-action-primary) rather than scale numbers in your application code.
+                        Each color is labeled with its APCA contrast value (Lc), making it easy to select appropriate colors for any use case.
+                        Use semantic names (--color-text-body, --color-action-primary) in your application code.
                     </p>
                 </div>
             `;
