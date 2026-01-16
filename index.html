@@ -363,7 +363,7 @@
             </div>
 
             <div class="control-group">
-                <button onclick="generateSystem()">Generate Professional Color System</button>
+                <button id="generateBtn" onclick="generateSystem()">Generate Professional Color System</button>
             </div>
         </div>
 
@@ -659,25 +659,73 @@
         }
 
         function generateSystem() {
-            const brandHex = document.getElementById('brandColor').value;
+            try {
+                console.log('Generate System called');
 
-            // Phase 1: Digital Twin
-            const phase1 = createDigitalTwin(brandHex);
+                // Show loading state
+                const btn = document.getElementById('generateBtn');
+                const originalText = btn.textContent;
+                btn.textContent = 'Generating...';
+                btn.disabled = true;
 
-            // Phase 2: Tonal Spine
-            const chromaticScale = generateTonalSpine(phase1.functionalTwin);
+                const output = document.getElementById('output');
+                output.innerHTML = '<div style="text-align: center; padding: 40px; color: #667eea; font-size: 1.2em;">⚙️ Calculating color system...</div>';
 
-            // Phase 3: Tinted Neutral
-            const neutralScale = generateTintedNeutral(chromaticScale);
+                // Use setTimeout to allow UI to update
+                setTimeout(() => {
+                    try {
+                        const brandHex = document.getElementById('brandColor').value;
+                        console.log('Brand color:', brandHex);
 
-            // Phase 4: Semantic Mapping
-            const semanticMap = createSemanticMapping(chromaticScale, neutralScale);
+                        // Phase 1: Digital Twin
+                        const phase1 = createDigitalTwin(brandHex);
+                        console.log('Phase 1 complete');
 
-            // Phase 5: Dark Mode
-            const darkModeScale = createDarkModeScale(chromaticScale);
+                        // Phase 2: Tonal Spine
+                        const chromaticScale = generateTonalSpine(phase1.functionalTwin);
+                        console.log('Phase 2 complete');
 
-            // Render all phases
-            renderOutput(phase1, chromaticScale, neutralScale, semanticMap, darkModeScale);
+                        // Phase 3: Tinted Neutral
+                        const neutralScale = generateTintedNeutral(chromaticScale);
+                        console.log('Phase 3 complete');
+
+                        // Phase 4: Semantic Mapping
+                        const semanticMap = createSemanticMapping(chromaticScale, neutralScale);
+                        console.log('Phase 4 complete');
+
+                        // Phase 5: Dark Mode
+                        const darkModeScale = createDarkModeScale(chromaticScale);
+                        console.log('Phase 5 complete');
+
+                        // Render all phases
+                        renderOutput(phase1, chromaticScale, neutralScale, semanticMap, darkModeScale);
+                        console.log('Render complete');
+
+                        // Reset button
+                        btn.textContent = originalText;
+                        btn.disabled = false;
+                    } catch (innerError) {
+                        throw innerError;
+                    }
+                }, 100);
+
+            } catch (error) {
+                console.error('Error in generateSystem:', error);
+                const output = document.getElementById('output');
+                output.innerHTML = `
+                    <div style="background: #fee2e2; border: 2px solid #ef4444; padding: 20px; border-radius: 8px; color: #991b1b;">
+                        <h3 style="margin-bottom: 10px;">⚠️ Error Generating Color System</h3>
+                        <p><strong>Error:</strong> ${error.message}</p>
+                        <p style="margin-top: 10px; font-family: monospace; font-size: 0.9em;">${error.stack}</p>
+                        <p style="margin-top: 15px;">Please open your browser's developer console (F12) for more details.</p>
+                    </div>
+                `;
+
+                // Reset button on error
+                const btn = document.getElementById('generateBtn');
+                btn.textContent = 'Generate Professional Color System';
+                btn.disabled = false;
+            }
         }
 
         function renderOutput(phase1, chromatic, neutral, semantic, darkMode) {
